@@ -1,6 +1,6 @@
 # 📖 biblia-rv1960
 
-Biblia Reina-Valera 1960 para terminal. Offline, rápida, con colores y marcador de lectura.
+Biblia Reina-Valera 1960 para terminal. Offline, rápida, con colores, marcador de lectura y menú interactivo.
 
 ## Instalación
 
@@ -8,51 +8,57 @@ Biblia Reina-Valera 1960 para terminal. Offline, rápida, con colores y marcador
 cd ~/Projects/biblia-rv1960
 uv pip install -e .
 
-# Wrapper global (opcional)
-echo '#!/bin/bash' > ~/.local/bin/biblia
-echo 'exec uv --quiet run --project ~/Projects/biblia-rv1960 biblia "$@"' >> ~/.local/bin/biblia
+# Wrapper global
+cat > ~/.local/bin/biblia << 'BASH'
+#!/bin/bash
+exec uv --quiet run --project ~/Projects/biblia-rv1960 biblia "\$@"
+BASH
 chmod +x ~/.local/bin/biblia
 ```
 
 ## Uso
 
 ```bash
+biblia                       # Menú interactivo
 biblia "Juan 3:16"           # Versículo
 biblia "Salmos 23"           # Capítulo completo
 biblia "Génesis 1:1-10"      # Rango
-biblia "1 Juan 4:8"          # Libros con número
 biblia libros                # Ver los 66 libros
 biblia continuar             # Reanudar última lectura
 biblia donde                 # Ver dónde te quedaste
 ```
 
-También con `uv` directo:
+## Menú interactivo
 
-```bash
-uv run biblia "Juan 3:16"
-```
-
-## Ejemplo
+Sin parámetros abre un menú paso a paso:
 
 ```
-  📖 Juan 3:16  ·  RV1960
-  ────────────────────────
-   16 │ Porque de tal manera amó Dios al mundo, que ha dado a su
-      │ Hijo unigénito, para que todo aquel que en él cree, no se
-      │ pierda, mas tenga vida eterna.
+  📖  Biblia Reina-Valera 1960
+  ──────────────────────────────
+
+    1 │ Antiguo Testamento (39 libros)
+    2 │ Nuevo Testamento (27 libros)
+    3 │ Continuar leyendo (Juan 3)
+
+  ▸
 ```
+
+Después de elegir el testamento → se muestran los libros → al elegir un libro se muestran los capítulos → y se lee el texto.
+
+Dentro de un capítulo:
+- `Enter` / `s` → capítulo siguiente
+- `a` → capítulo anterior
+- `0` → volver al menú
+- Un número → saltar a ese capítulo
 
 ## Marcador de lectura
 
-El comando guarda automáticamente dónde te quedaste:
+Guarda automáticamente dónde te quedaste:
 
 ```bash
-biblia "Salmos 23"       # Lee el capítulo
-biblia donde             # → Última lectura: Salmos 24
-biblia continuar         # → Continúa en Salmos 24
+biblia donde                 # → Última lectura: Salmos 23
+biblia continuar             # → Continúa donde te quedaste
 ```
-
-El marcador se guarda en `~/.config/biblia-rv1960/bookmark.json`.
 
 ## Abreviaturas
 
@@ -67,11 +73,8 @@ biblia-rv1960/
 ├── README.md
 ├── pyproject.toml
 └── src/biblia_rv1960/
-    ├── __init__.py        # Script principal
-    └── data/              # 66 libros (.js)
-        ├── genesis.js
-        ├── ...
-        └── apocalipsis.js
+    ├── __init__.py
+    └── data/         # 66 archivos .js (uno por libro)
 ```
 
 ## Fuente

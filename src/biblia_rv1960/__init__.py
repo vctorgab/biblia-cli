@@ -6,110 +6,289 @@ DATA_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
 CONFIG_DIR = os.path.expanduser("~/.config/biblia-rv1960")
 BOOKMARK_FILE = os.path.join(CONFIG_DIR, "bookmark.json")
 
+# ── Colores ANSI ──────────────────────────────────────────────
+C_RESET  = "\033[0m"
+C_BOLD   = "\033[1m"
+C_DIM    = "\033[2m"
+C_CYAN   = "\033[0;36m"
+C_YELLOW = "\033[1;33m"
+C_GREEN  = "\033[0;32m"
+C_WHITE  = "\033[1;37m"
+C_GRAY   = "\033[0;90m"
+
+# ── Libros ────────────────────────────────────────────────────
+OT_BOOKS = [
+    ("Génesis", "genesis"), ("Éxodo", "exodo"), ("Levítico", "levitico"),
+    ("Números", "numeros"), ("Deuteronomio", "deuteronomio"), ("Josué", "josue"),
+    ("Jueces", "jueces"), ("Rut", "rut"), ("1 Samuel", "1_samuel"),
+    ("2 Samuel", "2_samuel"), ("1 Reyes", "1_reyes"), ("2 Reyes", "2_reyes"),
+    ("1 Crónicas", "1_cronicas"), ("2 Crónicas", "2_cronicas"),
+    ("Esdras", "esdras"), ("Nehemías", "nehemias"), ("Ester", "ester"),
+    ("Job", "job"), ("Salmos", "salmos"), ("Proverbios", "proverbios"),
+    ("Eclesiastés", "eclesiastes"), ("Cantares", "cantares"),
+    ("Isaías", "isaias"), ("Jeremías", "jeremias"), ("Lamentaciones", "lamentaciones"),
+    ("Ezequiel", "ezequiel"), ("Daniel", "daniel"), ("Oseas", "oseas"),
+    ("Joel", "joel"), ("Amós", "amos"), ("Abdías", "abdias"),
+    ("Jonás", "jonas"), ("Miqueas", "miqueas"), ("Nahúm", "nahum"),
+    ("Habacuc", "habacuc"), ("Sofonías", "sofonias"), ("Hageo", "hageo"),
+    ("Zacarías", "zacarias"), ("Malaquías", "malaquias"),
+]
+
+NT_BOOKS = [
+    ("Mateo", "mateo"), ("Marcos", "marcos"), ("Lucas", "lucas"),
+    ("Juan", "juan"), ("Hechos", "hechos"), ("Romanos", "romanos"),
+    ("1 Corintios", "1_corintios"), ("2 Corintios", "2_corintios"),
+    ("Gálatas", "galatas"), ("Efesios", "efesios"), ("Filipenses", "filipenses"),
+    ("Colosenses", "colosenses"), ("1 Tesalonicenses", "1_tesalonicenses"),
+    ("2 Tesalonicenses", "2_tesalonicenses"), ("1 Timoteo", "1_timoteo"),
+    ("2 Timoteo", "2_timoteo"), ("Tito", "tito"), ("Filemón", "filemon"),
+    ("Hebreos", "hebreos"), ("Santiago", "santiago"), ("1 Pedro", "1_pedro"),
+    ("2 Pedro", "2_pedro"), ("1 Juan", "1_juan"), ("2 Juan", "2_juan"),
+    ("3 Juan", "3_juan"), ("Judas", "judas"), ("Apocalipsis", "apocalipsis"),
+]
+
+ALL_BOOKS = OT_BOOKS + NT_BOOKS
+
+# ── Bookmark ──────────────────────────────────────────────────
 def load_bookmark():
     if os.path.exists(BOOKMARK_FILE):
         with open(BOOKMARK_FILE, "r") as f:
             return json.load(f)
     return None
 
-def save_bookmark(ref, chapter, verse=None):
+def save_bookmark(book_display, file_name, chapter, verse=None):
     os.makedirs(CONFIG_DIR, exist_ok=True)
-    data = {"ref": ref, "chapter": chapter, "verse": verse}
+    data = {"book": book_display, "file": file_name, "chapter": chapter, "verse": verse}
     with open(BOOKMARK_FILE, "w") as f:
         json.dump(data, f)
 
-def show_help():
-    print("📖 biblia — Biblia Reina-Valera 1960")
-    print()
-    print("Uso:")
-    print("  biblia \"Juan 3:16\"         Versículo")
-    print("  biblia \"Salmos 23\"         Capítulo completo")
-    print("  biblia \"Génesis 1:1-10\"    Rango")
-    print("  biblia libros               Ver los 66 libros")
-    print("  biblia continuar            Reanudar última lectura")
-    print("  biblia donde                Ver dónde te quedaste")
-    print()
-    print("Abreviaturas: gen, exo, sal, prov, isa, mat, jn, rom, etc.")
-
-def show_books():
-    ot = ["Génesis","Éxodo","Levítico","Números","Deuteronomio","Josué","Jueces","Rut",
-          "1 Samuel","2 Samuel","1 Reyes","2 Reyes","1 Crónicas","2 Crónicas",
-          "Esdras","Nehemías","Ester","Job","Salmos","Proverbios","Eclesiastés",
-          "Cantares","Isaías","Jeremías","Lamentaciones","Ezequiel","Daniel",
-          "Oseas","Joel","Amós","Abdías","Jonás","Miqueas","Nahúm","Habacuc",
-          "Sofonías","Hageo","Zacarías","Malaquías"]
-    nt = ["Mateo","Marcos","Lucas","Juan","Hechos","Romanos",
-          "1 Corintios","2 Corintios","Gálatas","Efesios","Filipenses","Colosenses",
-          "1 Tesalonicenses","2 Tesalonicenses","1 Timoteo","2 Timoteo",
-          "Tito","Filemón","Hebreos","Santiago","1 Pedro","2 Pedro",
-          "1 Juan","2 Juan","3 Juan","Judas","Apocalipsis"]
-    print("📖 AT:", ", ".join(ot))
-    print("📖 NT:", ", ".join(nt))
-
-BOOK_MAP = {
-    "génesis":"genesis","genesis":"genesis","gen":"genesis",
-    "éxodo":"exodo","exodo":"exodo","exo":"exodo",
-    "levítico":"levitico","levitico":"levitico","lev":"levitico",
-    "números":"numeros","numeros":"numeros","num":"numeros",
-    "deuteronomio":"deuteronomio","deu":"deuteronomio","dt":"deuteronomio",
-    "josué":"josue","josue":"josue","jos":"josue",
-    "jueces":"jueces","rut":"rut",
-    "1 samuel":"1_samuel","1sa":"1_samuel",
-    "2 samuel":"2_samuel","2sa":"2_samuel",
-    "1 reyes":"1_reyes","1re":"1_reyes",
-    "2 reyes":"2_reyes","2re":"2_reyes",
-    "1 crónicas":"1_cronicas","1 cronicas":"1_cronicas","1cr":"1_cronicas",
-    "2 crónicas":"2_cronicas","2 cronicas":"2_cronicas","2cr":"2_cronicas",
-    "esdras":"esdras","nehemías":"nehemias","nehemias":"nehemias","neh":"nehemias",
-    "ester":"ester","est":"ester","job":"job",
-    "salmos":"salmos","salmo":"salmos","sal":"salmos","ps":"salmos",
-    "proverbios":"proverbios","prov":"proverbios",
-    "eclesiastes":"eclesiastes","ec":"eclesiastes",
-    "cantares":"cantares","cant":"cantares",
-    "isaías":"isaias","isaias":"isaias","isa":"isaias",
-    "jeremías":"jeremias","jeremias":"jeremias","jer":"jeremias",
-    "lamentaciones":"lamentaciones","lam":"lamentaciones",
-    "ezequiel":"ezequiel","eze":"ezequiel",
-    "daniel":"daniel","dan":"daniel",
-    "oseas":"oseas","hos":"oseas","joel":"joel",
-    "amós":"amos","amos":"amos","am":"amos",
-    "abdías":"abdias","abdias":"abdias",
-    "jonás":"jonas","jonas":"jonas","jon":"jonas",
-    "miqueas":"miqueas","mic":"miqueas","nahum":"nahum",
-    "habacuc":"habacuc","hab":"habacuc",
-    "sofonías":"sofonias","sofonias":"sofonias",
-    "hageo":"hageo","zacarias":"zacarias","zec":"zacarias",
-    "malaquías":"malaquias","malaquias":"malaquias","mal":"malaquias",
-    "mateo":"mateo","mat":"mateo","mt":"mateo",
-    "marcos":"marcos","mar":"marcos",
-    "lucas":"lucas","luk":"lucas","lc":"lucas",
-    "juan":"juan","jn":"juan","hechos":"hechos",
-    "romanos":"romanos","rom":"romanos",
-    "1 corintios":"1_corintios","1co":"1_corintios",
-    "2 corintios":"2_corintios","2co":"2_corintios",
-    "gálatas":"galatas","galatas":"galatas","gal":"galatas",
-    "efesios":"efesios","ef":"efesios",
-    "filipenses":"filipenses","fil":"filipenses",
-    "colosenses":"colosenses","col":"colosenses",
-    "1 tesalonicenses":"1_tesalonicenses","1te":"1_tesalonicenses",
-    "2 tesalonicenses":"2_tesalonicenses","2te":"2_tesalonicenses",
-    "1 timoteo":"1_timoteo","1ti":"1_timoteo",
-    "2 timoteo":"2_timoteo","2ti":"2_timoteo",
-    "tito":"tito","tit":"tito",
-    "filemón":"filemon","filemon":"filemon","flm":"filemon",
-    "hebreos":"hebreos","heb":"hebreos",
-    "santiago":"santiago","stg":"santiago",
-    "1 pedro":"1_pedro","1pe":"1_pedro",
-    "2 pedro":"2_pedro","2pe":"2_pedro",
-    "1 juan":"1_juan","1jn":"1_juan",
-    "2 juan":"2_juan","2jn":"2_juan",
-    "3 juan":"3_juan","3jn":"3_juan",
-    "judas":"judas",
-    "apocalipsis":"apocalipsis","apo":"apocalipsis","rev":"apocalipsis",
+# ── Book map (para búsquedas rápidas) ─────────────────────────
+BOOK_MAP = {}
+for name, fname in OT_BOOKS + NT_BOOKS:
+    BOOK_MAP[name.lower()] = fname
+    # Abreviaturas
+ABBR = {
+    "gen":"genesis","exo":"exodo","lev":"levitico","num":"numeros","dt":"deuteronomio",
+    "jos":"josue","sal":"salmos","prov":"proverbios","ec":"eclesiastes","cant":"cantares",
+    "isa":"isaias","jer":"jeremias","lam":"lamentaciones","eze":"ezequiel","dan":"daniel",
+    "hos":"oseas","am":"amos","jon":"jonas","mic":"miqueas","nah":"nahum","hab":"habacuc",
+    "zep":"sofonias","hag":"hageo","zec":"zacarias","mal":"malaquias",
+    "mat":"mateo","mar":"marcos","luk":"lucas","lc":"lucas","jn":"juan","act":"hechos",
+    "rom":"romanos","1co":"1_corintios","2co":"2_corintios","gal":"galatas","ef":"efesios",
+    "fil":"filipenses","col":"colosenses","1te":"1_tesalonicenses","2te":"2_tesalonicenses",
+    "1ti":"1_timoteo","2ti":"2_timoteo","tit":"tito","flm":"filemon","heb":"hebreos",
+    "stg":"santiago","1pe":"1_pedro","2pe":"2_pedro","1jn":"1_juan","2jn":"2_juan",
+    "3jn":"3_juan","rev":"apocalipsis","apo":"apocalipsis",
+    "1sa":"1_samuel","2sa":"2_samuel","1re":"1_reyes","2re":"2_reyes",
+    "1cr":"1_cronicas","2cr":"2_cronicas","neh":"nehemias","est":"ester","ps":"salmos",
+    "mt":"mateo",
 }
+BOOK_MAP.update(ABBR)
 
+# ── Helpers ───────────────────────────────────────────────────
+def clear():
+    os.system("clear" if os.name != "nt" else "cls")
+
+def display_name(file_name):
+    for name, fname in OT_BOOKS + NT_BOOKS:
+        if fname == file_name:
+            return name
+    return file_name
+
+def load_book_data(file_name):
+    js_path = os.path.join(DATA_DIR, file_name + ".js")
+    if not os.path.exists(js_path):
+        return None
+    with open(js_path, "r", encoding="utf-8") as f:
+        content = f.read()
+    if content.startswith("export default"):
+        content = content[len("export default"):].strip().rstrip(";")
+    content = content.replace("'", '"')
+    return json.loads(content)
+
+def ask(prompt, options, show_back=True):
+    """Menú interactivo numerado. Devuelve el índice seleccionado o -1 para volver."""
+    print()
+    for i, opt in enumerate(options):
+        print(f"  {C_CYAN}{i+1:>3}{C_RESET} │ {opt}")
+    if show_back:
+        print(f"  {C_GRAY}  0 │ ← Volver{C_RESET}")
+    print()
+    while True:
+        try:
+            raw = input(f"  {C_YELLOW}▸{C_RESET} ").strip()
+            if raw == "0" and show_back:
+                return -1
+            idx = int(raw) - 1
+            if 0 <= idx < len(options):
+                return idx
+            print(f"  {C_GRAY}Elegí un número del 1 al {len(options)}{C_RESET}")
+        except (ValueError, EOFError, KeyboardInterrupt):
+            print()
+            return -1
+
+def render_verses(verses, sel, header):
+    print()
+    print(f"  {C_YELLOW}{header}{C_RESET}")
+    print(f"  {C_GRAY}{'─' * len(header)}{C_RESET}")
+    for i in sel:
+        text = verses[i].strip().replace("/n", "\n     ")
+        print(f"  {C_CYAN}{i+1:>3}{C_RESET} │ {text}")
+    print()
+
+def show_help():
+    print(f"""{C_BOLD}📖 biblia{C_RESET} — Biblia Reina-Valera 1960
+
+{C_WHITE}Uso:{C_RESET}
+  biblia                    Menú interactivo
+  biblia "Juan 3:16"        Versículo específico
+  biblia "Salmos 23"        Capítulo completo
+  biblia "Génesis 1:1-10"   Rango de versículos
+  biblia libros             Ver los 66 libros
+  biblia continuar          Reanudar última lectura
+  biblia donde              Ver dónde te quedaste
+
+{C_WHITE}Abreviaturas:{C_RESET} gen, exo, sal, prov, isa, mat, jn, rom, etc.""")
+
+# ── Menú interactivo ──────────────────────────────────────────
+def interactive_menu():
+    while True:
+        clear()
+        bm = load_bookmark()
+        print()
+        print(f"  {C_YELLOW}📖  Biblia Reina-Valera 1960{C_RESET}")
+        print(f"  {C_GRAY}──────────────────────────────{C_RESET}")
+
+        menu_items = [
+            f"{C_WHITE}Antiguo Testamento{C_RESET} {C_GRAY}(39 libros){C_RESET}",
+            f"{C_WHITE}Nuevo Testamento{C_RESET} {C_GRAY}(27 libros){C_RESET}",
+        ]
+        if bm:
+            bk = bm.get("book", "?")
+            ch = bm.get("chapter", "?")
+            menu_items.append(f"{C_GREEN}Continuar leyendo{C_RESET} {C_GRAY}({bk} {ch}){C_RESET}")
+
+        idx = ask("Elegí una opción:", menu_items, show_back=False)
+        if idx == -1:
+            return
+
+        if idx == 2 and bm:
+            # Continuar
+            file_name = bm["file"]
+            chapter = bm["chapter"]
+            verse = bm.get("verse")
+            book_data = load_book_data(file_name)
+            if not book_data:
+                print(f"  {C_GRAY}Error cargando datos.{C_RESET}")
+                input("  Enter para continuar...")
+                continue
+            bname = display_name(file_name)
+            read_chapter(book_data, bname, file_name, chapter, verse - 1 if verse else 0)
+            continue
+
+        books = OT_BOOKS if idx == 0 else NT_BOOKS
+        testament = "Antiguo Testamento" if idx == 0 else "Nuevo Testamento"
+        select_book(books, testament)
+
+def select_book(books, testament):
+    while True:
+        clear()
+        print()
+        print(f"  {C_YELLOW}📖  {testament}{C_RESET}")
+        print(f"  {C_GRAY}──────────────────────────────{C_RESET}")
+
+        options = [f"{C_WHITE}{name}{C_RESET}" for name, _ in books]
+        idx = ask("Elegí un libro:", options)
+        if idx == -1:
+            return
+
+        book_name, file_name = books[idx]
+        book_data = load_book_data(file_name)
+        if not book_data:
+            print(f"  {C_GRAY}Error cargando datos.{C_RESET}")
+            input("  Enter para continuar...")
+            continue
+
+        select_chapter(book_data, book_name, file_name)
+
+def select_chapter(book_data, book_name, file_name):
+    while True:
+        total = len(book_data)
+        clear()
+        print()
+        print(f"  {C_YELLOW}📖  {book_name}{C_RESET} {C_GRAY}({total} capítulos){C_RESET}")
+        print(f"  {C_GRAY}──────────────────────────────{C_RESET}")
+
+        options = []
+        for i in range(total):
+            n_verses = len(book_data[i])
+            options.append(f"{C_WHITE}Capítulo {i+1}{C_RESET} {C_GRAY}({n_verses} versículos){C_RESET}")
+
+        idx = ask("Elegí un capítulo:", options)
+        if idx == -1:
+            return
+
+        read_chapter(book_data, book_name, file_name, idx + 1)
+
+def read_chapter(book_data, book_name, file_name, chapter, start_verse=0):
+    """Muestra un capítulo y permite navegar al siguiente/anterior."""
+    while True:
+        if chapter < 1 or chapter > len(book_data):
+            return
+
+        verses = book_data[chapter - 1]
+        sel = list(range(len(verses)))
+
+        header = f"📖 {book_name} {chapter}  ·  RV1960"
+        clear()
+        render_verses(verses, sel, header)
+
+        # Guardar bookmark
+        save_bookmark(book_name, file_name, chapter)
+
+        # Navegación
+        nav = []
+        if chapter > 1:
+            nav.append("← Anterior")
+        if chapter < len(book_data):
+            nav.append("Siguiente →")
+        nav.append("Volver")
+
+        nav_str = "  "
+        if chapter > 1:
+            nav_str += f"{C_CYAN}[←]{C_RESET} Anterior  "
+        if chapter < len(book_data):
+            nav_str += f"{C_CYAN}[→]{C_RESET} Siguiente  "
+        nav_str += f"{C_GRAY}[0] Volver{C_RESET}"
+        print(nav_str)
+        print()
+
+        try:
+            raw = input(f"  {C_YELLOW}▸{C_RESET} ").strip().lower()
+        except (EOFError, KeyboardInterrupt):
+            return
+
+        if raw in ("0", "q", "volver", "salir"):
+            return
+        elif raw in ("", "s", "->", "→", "siguiente", "next"):
+            if chapter < len(book_data):
+                chapter += 1
+            else:
+                return
+        elif raw in ("a", "<-", "←", "anterior", "prev", "back"):
+            if chapter > 1:
+                chapter -= 1
+        else:
+            # Intentar parsear como número de capítulo
+            try:
+                n = int(raw)
+                if 1 <= n <= len(book_data):
+                    chapter = n
+            except ValueError:
+                pass
+
+# ── Parseo de referencia ─────────────────────────────────────
 def parse_ref(ref):
-    """Parsea referencia y devuelve (book_name, remaining)."""
     m = re.match(r'^(\d+)\s+(.+)', ref)
     if m:
         num, rest = m.group(1), m.group(2)
@@ -123,7 +302,6 @@ def parse_ref(ref):
     return ref.lower().strip(), ""
 
 def parse_chapter_verse(remaining):
-    """Extrae capítulo, versículo inicio, versículo fin."""
     ch = vs = ve = 0
     m = re.match(r'(\d+):(\d+)-(\d+)', remaining)
     if m:
@@ -138,97 +316,81 @@ def parse_chapter_verse(remaining):
                 ch = int(m[1])
     return ch, vs, ve
 
-def load_book(file_name):
-    js_path = os.path.join(DATA_DIR, file_name + ".js")
-    if not os.path.exists(js_path):
-        return None, js_path
-    with open(js_path, "r", encoding="utf-8") as f:
-        content = f.read()
-    if content.startswith("export default"):
-        content = content[len("export default"):].strip().rstrip(";")
-    content = content.replace("'", '"')
-    return json.loads(content), js_path
-
-def display_name(book_name):
-    if book_name[0].isdigit():
-        p = book_name.split(" ", 1)
-        return p[0] + " " + p[1].capitalize()
-    return book_name.capitalize()
-
-def render(verses, sel, header):
-    print()
-    print(f"  \033[1;33m{header}\033[0m")
-    print(f"  \033[0;33m{'─' * len(header)}\033[0m")
-    for i in sel:
-        text = verses[i].strip().replace("/n", "\n     ")
-        print(f"  \033[0;36m{i+1:>3}\033[0m │ {text}")
-    print()
-
+# ── Main ──────────────────────────────────────────────────────
 def main():
-    ref = " ".join(sys.argv[1:]) if len(sys.argv) > 1 else ""
+    ref = " ".join(sys.argv[1:]).strip()
 
-    if not ref or ref in ("-h", "--help"):
+    if not ref:
+        interactive_menu()
+        return
+
+    if ref in ("-h", "--help"):
         show_help()
         return
 
-    # Continuar última lectura
-    if ref in ("continuar", "continue", "c"):
-        bm = load_bookmark()
-        if not bm:
-            print("📭 No hay lectura guardada.")
-            return
-        ref = bm["ref"]
-        if bm.get("verse"):
-            ref += f":{bm['verse']}"
-        print(f"  \033[0;36m↩  Reanudando: {ref}\033[0m")
+    if ref in ("libros", "--libros", "-l"):
+        print(f"\n  {C_YELLOW}📖 Libros{C_RESET}")
+        print(f"  {C_GRAY}AT:{C_RESET}", ", ".join(n for n, _ in OT_BOOKS))
+        print(f"  {C_GRAY}NT:{C_RESET}", ", ".join(n for n, _ in NT_BOOKS))
+        return
 
-    # Ver dónde se quedó
     if ref in ("donde", "dónde", "d"):
         bm = load_bookmark()
         if not bm:
-            print("📭 No hay lectura guardada.")
+            print("  📭 No hay lectura guardada.")
             return
-        print(f"  📖 Última lectura: {bm['ref']}")
+        print(f"  📖 Última lectura: {bm['book']} {bm['chapter']}")
         if bm.get("verse"):
             print(f"     Versículo: {bm['verse']}")
         return
 
-    if ref in ("libros", "--libros", "-l"):
-        show_books()
+    if ref in ("continuar", "continue", "c"):
+        bm = load_bookmark()
+        if not bm:
+            print("  📭 No hay lectura guardada.")
+            return
+        file_name = bm["file"]
+        chapter = bm["chapter"]
+        book_data = load_book_data(file_name)
+        if not book_data:
+            print("  Error cargando datos.")
+            return
+        bname = display_name(file_name)
+        print(f"  {C_CYAN}↩  Reanudando: {bname} {chapter}{C_RESET}")
+        read_chapter(book_data, bname, file_name, chapter)
         return
 
+    # Referencia directa: "Juan 3:16"
     book_name, remaining = parse_ref(ref)
     file_name = BOOK_MAP.get(book_name)
 
     if not file_name:
-        print(f"❌ No encontré \"{book_name}\". Probá 'biblia libros'.")
+        print(f"  ❌ No encontré \"{book_name}\". Probá 'biblia libros'.")
         return
 
     ch, vs, ve = parse_chapter_verse(remaining)
-
     if not ch:
-        print(f"❌ Especificá un capítulo. Ej: biblia \"{ref} 1\"")
+        print(f"  ❌ Especificá un capítulo. Ej: biblia \"{ref} 1\"")
         return
 
-    data, js_path = load_book(file_name)
-    if data is None:
-        print(f"❌ Archivo no encontrado: {js_path}")
+    book_data = load_book_data(file_name)
+    if not book_data:
+        print(f"  ❌ Error cargando datos.")
         return
 
-    display = display_name(book_name)
+    bname = display_name(file_name)
 
-    if ch < 1 or ch > len(data):
-        print(f"❌ {display} tiene {len(data)} capítulos.")
+    if ch < 1 or ch > len(book_data):
+        print(f"  ❌ {bname} tiene {len(book_data)} capítulos.")
         return
 
-    verses = data[ch - 1]
-
+    verses = book_data[ch - 1]
     if vs and not ve:
         ve = vs
 
     if vs:
         if vs < 1 or vs > len(verses):
-            print(f"❌ Cap {ch} tiene {len(verses)} versículos.")
+            print(f"  ❌ Cap {ch} tiene {len(verses)} versículos.")
             return
         sel = list(range(vs - 1, ve if ve else vs))
         if ve and ve > len(verses):
@@ -236,26 +398,16 @@ def main():
     else:
         sel = list(range(len(verses)))
 
-    # Guardar bookmark
-    last_verse = sel[-1] + 1 if sel else None
-    next_ref = f"{display} {ch}"
-    if vs:
-        save_bookmark(f"{display} {ch}", ch, last_verse + 1 if last_verse < len(verses) else None)
-    else:
-        # Si lee capítulo completo, guardar el inicio del siguiente
-        if ch < len(data):
-            save_bookmark(f"{display} {ch + 1}", ch + 1)
-        else:
-            save_bookmark(f"{display} {ch}", ch, len(verses))
+    save_bookmark(bname, file_name, ch)
 
-    header = f"📖 {display} {ch}"
+    header = f"📖 {bname} {ch}"
     if vs and ve and vs != ve:
         header += f":{vs}-{ve}"
     elif vs:
         header += f":{vs}"
     header += "  ·  RV1960"
 
-    render(verses, sel, header)
+    render_verses(verses, sel, header)
 
 if __name__ == "__main__":
     main()
