@@ -400,14 +400,18 @@ def main():
 
     save_bookmark(bname, file_name, ch)
 
-    header = f"📖 {bname} {ch}"
-    if vs and ve and vs != ve:
-        header += f":{vs}-{ve}"
-    elif vs:
-        header += f":{vs}"
-    header += "  ·  RV1960"
-
-    render_verses(verses, sel, header)
+    if vs:
+        # Si pidió versículos específicos, mostrar sin navegación
+        header = f"📖 {bname} {ch}"
+        if vs and ve and vs != ve:
+            header += f":{vs}-{ve}"
+        elif vs:
+            header += f":{vs}"
+        header += "  ·  RV1960"
+        render_verses(verses, sel, header)
+    else:
+        # Si pidió capítulo completo, mostrar con navegación
+        read_chapter(book_data, bname, file_name, ch)
 
 if __name__ == "__main__":
     main()
