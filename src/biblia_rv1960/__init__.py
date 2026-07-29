@@ -208,9 +208,9 @@ def render_verses(verses, sel, header, has_prev=False, has_next=False):
             if pos + view_rows < len(raw_lines):
                 nav.append("j ↓")
             if has_prev:
-                nav.append("← a")
+                nav.append("← h")
             if has_next:
-                nav.append("s →")
+                nav.append("l →")
             nav.append("0 salir")
             bar = "  " + "  ".join(nav) + " "
             try:
@@ -223,9 +223,9 @@ def render_verses(verses, sel, header, has_prev=False, has_next=False):
 
             if key in (ord("q"), ord("Q"), ord("0")):
                 return "quit"
-            elif key in (ord("a"), ord("A")) and has_prev:
+            elif key in (ord("h"), ord("H")) and has_prev:
                 return "prev"
-            elif key in (ord("s"), ord("S")) and has_next:
+            elif key in (ord("l"), ord("L")) and has_next:
                 return "next"
             elif key == curses.KEY_LEFT and has_prev:
                 return "prev"
@@ -327,14 +327,18 @@ def select_book(books, testament):
         cols = min(max(1, (tw - 2) // cell_w), 2)
         col_w = (tw - 2) // cols
 
-        for i, name in enumerate(names):
-            cell = f"{C_CYAN}{i+1:>3}{C_RESET} {C_WHITE}{name}{C_RESET}"
-            raw = f"{i+1:>3} │ {name}"
-            pad = col_w - len(raw)
-            if pad < 2: pad = 2
-            print("  " + cell + " " * pad, end="")
-            if (i + 1) % cols == 0 or i == len(names) - 1:
-                print()
+        rows = (len(names) + cols - 1) // cols
+        for r in range(rows):
+            for c in range(cols):
+                idx = c * rows + r
+                if idx < len(names):
+                    name = names[idx]
+                    cell = f"{C_CYAN}{idx+1:>3}{C_RESET} {C_WHITE}{name}{C_RESET}"
+                    raw = f"{idx+1:>3} │ {name}"
+                    pad = col_w - len(raw)
+                    if pad < 2: pad = 2
+                    print("  " + cell + " " * pad, end="")
+            print()
 
         print()
         print(f"  {C_GRAY}[0] Volver{C_RESET}")

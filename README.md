@@ -58,8 +58,8 @@ Los libros con muchos capítulos se muestran en columnas:
 ```
 
 Dentro de un capítulo:
-- `Enter` / `s` → capítulo siguiente
-- `a` → capítulo anterior
+- `Enter` / `l` → capítulo siguiente
+- `h` → capítulo anterior
 - `0` → volver al menú
 - Un número → saltar a ese capítulo
 
