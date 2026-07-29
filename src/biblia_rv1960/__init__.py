@@ -144,34 +144,93 @@ def ask(prompt, options, show_back=True):
             print()
             return -1
 
-def render_verses(verses, sel, header):
+def render_verses(verses, sel, header, has_prev=False, has_next=False):
+    """Muestra versículos con scroll propio."""
+    import curses
+
     try:
         tw = os.get_terminal_size().columns
     except OSError:
         tw = 80
     text_w = min(tw - 8, 72)
 
-    output_lines = []
-    output_lines.append("")
-    output_lines.append(f"  {C_YELLOW}{header}{C_RESET}")
-    output_lines.append(f"  {C_GRAY}{'─' * min(len(header), 74)}{C_RESET}")
+    lines = []
+    lines.append(f"  {C_YELLOW}{header}{C_RESET}")
+    lines.append(f"  {C_GRAY}{'─' * min(len(header), 74)}{C_RESET}")
     for i in sel:
         text = verses[i].strip().replace("/n", "\n")
         wrapped = wrap_text(text, text_w)
         if wrapped:
-            output_lines.append(f"  {C_CYAN}{i+1:>3}{C_RESET}  {wrapped[0]}")
-            for line in wrapped[1:]:
-                output_lines.append(f"          {line}")
+            lines.append(f"  {C_CYAN}{i+1:>3}{C_RESET}  {wrapped[0]}")
+            for wline in wrapped[1:]:
+                lines.append(f"          {wline}")
         else:
-            output_lines.append(f"  {C_CYAN}{i+1:>3}{C_RESET}")
-    output_lines.append("")
+            lines.append(f"  {C_CYAN}{i+1:>3}{C_RESET}")
+    lines.append("")
 
-    output = "\n".join(output_lines)
-    import subprocess
+    def scroll_tui(stdscr):
+        curses.curs_set(0)
+        stdscr.keypad(True)
+        pos = 0
+
+        while True:
+            stdscr.clear()
+            rows, cols = stdscr.getmaxyx()
+            view_rows = rows - 2
+
+            for y in range(view_rows):
+                idx = pos + y
+                if idx < len(lines):
+                    try:
+                        stdscr.addnstr(y, 0, lines[idx], cols - 1)
+                    except curses.error:
+                        pass
+
+            nav = []
+            if pos > 0:
+                nav.append("[k] subir")
+            if pos + view_rows < len(lines):
+                nav.append("[j] bajar")
+            if has_prev:
+                nav.append("[a] anterior")
+            if has_next:
+                nav.append("[s] siguiente")
+            nav.append("[0] volver")
+            bar = "  " + "  ".join(nav)
+            try:
+                stdscr.addnstr(rows - 1, 0, bar, cols - 1, curses.A_REVERSE)
+            except curses.error:
+                pass
+
+            stdscr.refresh()
+            key = stdscr.getch()
+
+            if key in (ord("q"), ord("Q")):
+                return False
+            elif key in (curses.KEY_DOWN, ord("j")):
+                if pos + view_rows < len(lines):
+                    pos += 1
+            elif key in (curses.KEY_UP, ord("k")):
+                if pos > 0:
+                    pos -= 1
+            elif key == curses.KEY_NPAGE:
+                pos = min(pos + view_rows, max(0, len(lines) - view_rows))
+            elif key == curses.KEY_PPAGE:
+                pos = max(pos - view_rows, 0)
+            elif key == curses.KEY_HOME:
+                pos = 0
+            elif key == curses.KEY_END:
+                pos = max(0, len(lines) - view_rows)
+            elif key in (10, 13):
+                return True
+
     try:
-        subprocess.run(["less", "-R", "-F", "-X", "-P", "  flechas=scroll  q=salir"], input=output, text=True)
-    except FileNotFoundError:
-        print(output)
+        return curses.wrapper(scroll_tui)
+    except Exception:
+        for line in lines:
+            print(line)
+        return "quit"
+
 
 def show_help():
     print(f"""{C_BOLD}📖 biblia{C_RESET} — Biblia Reina-Valera 1960
@@ -346,52 +405,18 @@ def read_chapter(book_data, book_name, file_name, chapter, start_verse=0):
 
         header = f"📖 {book_name} {chapter}  ·  RV1960"
         clear()
-        render_verses(verses, sel, header)
+        has_prev = chapter > 1
+        has_next = chapter < len(book_data)
+        action = render_verses(verses, sel, header, has_prev, has_next)
 
-        # Guardar bookmark
         save_bookmark(book_name, file_name, chapter)
 
-        # Navegación
-        nav = []
-        if chapter > 1:
-            nav.append("← Anterior")
-        if chapter < len(book_data):
-            nav.append("Siguiente →")
-        nav.append("Volver")
-
-        print()
-        print(f"  {C_GRAY}────────────────────────────────────{C_RESET}")
-        nav_parts = []
-        if chapter > 1:
-            nav_parts.append(f"{C_CYAN}[a]{C_RESET} Anterior")
-        if chapter < len(book_data):
-            nav_parts.append(f"{C_CYAN}[s]{C_RESET} Siguiente")
-        nav_parts.append(f"{C_GRAY}[0] Volver{C_RESET}")
-        print("  " + "  ".join(nav_parts))
-        print()
-
-        try:
-            raw = input(f"  {C_YELLOW}▸{C_RESET} ").strip().lower()
-        except (EOFError, KeyboardInterrupt):
-            return
-
-        if raw in ("0", "q", "volver", "salir"):
-            return
-        elif raw in ("", "s", "siguiente", "next"):
-            if chapter < len(book_data):
-                chapter += 1
-            else:
-                return
-        elif raw in ("a", "anterior", "back"):
-            if chapter > 1:
-                chapter -= 1
+        if action == "next" and has_next:
+            chapter += 1
+        elif action == "prev" and has_prev:
+            chapter -= 1
         else:
-            try:
-                n = int(raw)
-                if 1 <= n <= len(book_data):
-                    chapter = n
-            except ValueError:
-                pass
+            return
 
 # ── Parseo de referencia ─────────────────────────────────────
 def parse_ref(ref):
