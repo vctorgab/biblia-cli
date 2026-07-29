@@ -218,17 +218,50 @@ def select_chapter(book_data, book_name, file_name):
         print()
         print(f"  {C_YELLOW}📖  {book_name}{C_RESET} {C_GRAY}({total} capítulos){C_RESET}")
         print(f"  {C_GRAY}──────────────────────────────{C_RESET}")
+        print()
 
-        options = []
+        # Ancho de cada celda: "  123 (45v)  " ≈ 14 chars
+        # Usar columnas según el ancho de terminal
+        try:
+            term_w = os.get_terminal_size().columns
+        except OSError:
+            term_w = 80
+
+        cell_w = 16  # ancho fijo por celda
+        cols = max(1, (term_w - 4) // cell_w)
+        col_w = (term_w - 4) // cols
+
         for i in range(total):
-            n_verses = len(book_data[i])
-            options.append(f"{C_WHITE}Capítulo {i+1}{C_RESET} {C_GRAY}({n_verses} versículos){C_RESET}")
+            n = len(book_data[i])
+            cell = f"{C_CYAN}{i+1:>3}{C_RESET} {C_GRAY}({n}v){C_RESET}"
+            # padding visual
+            raw_len = len(f"{i+1:>3} ({n}v)")
+            pad = col_w - raw_len
+            if pad < 2:
+                pad = 2
+            print("  " + cell + " " * pad, end="")
+            if (i + 1) % cols == 0 or i == total - 1:
+                print()
 
-        idx = ask("Elegí un capítulo:", options)
-        if idx == -1:
-            return
+        print()
+        print(f"  {C_GRAY}[0] Volver{C_RESET}")
+        print()
 
-        read_chapter(book_data, book_name, file_name, idx + 1)
+        while True:
+            try:
+                raw = input(f"  {C_YELLOW}▸{C_RESET} ").strip()
+            except (EOFError, KeyboardInterrupt):
+                return
+            if raw == "0":
+                return
+            try:
+                n = int(raw)
+                if 1 <= n <= total:
+                    read_chapter(book_data, book_name, file_name, n)
+                    break
+                print(f"  {C_GRAY}Elegí un número del 1 al {total}{C_RESET}")
+            except ValueError:
+                print(f"  {C_GRAY}Escribí un número del 1 al {total}{C_RESET}")
 
 def read_chapter(book_data, book_name, file_name, chapter, start_verse=0):
     """Muestra un capítulo y permite navegar al siguiente/anterior."""
