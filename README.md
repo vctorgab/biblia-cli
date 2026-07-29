@@ -5,7 +5,7 @@ Biblia Reina-Valera 1960 para terminal. Offline, rápida, con marcador de lectur
 ## Instalación
 
 ```bash
-git clone https://github.com/gabrielgc/biblia-rv1960.git
+git clone https://github.com/vctorgab/biblia-cli.git
 cd biblia-rv1960
 uv pip install -e .
 ```
