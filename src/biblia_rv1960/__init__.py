@@ -145,7 +145,7 @@ def ask(prompt, options, show_back=True):
             return -1
 
 def render_verses(verses, sel, header, has_prev=False, has_next=False):
-    """Muestra versículos con scroll propio."""
+    """Muestra versículos con scroll propio usando curses."""
     import curses
 
     try:
@@ -154,21 +154,26 @@ def render_verses(verses, sel, header, has_prev=False, has_next=False):
         tw = 80
     text_w = min(tw - 8, 72)
 
-    lines = []
-    lines.append(f"  {C_YELLOW}{header}{C_RESET}")
-    lines.append(f"  {C_GRAY}{'─' * min(len(header), 74)}{C_RESET}")
+    raw_lines = []
+    raw_lines.append(header)
+    raw_lines.append("─" * min(len(header), 74))
     for i in sel:
         text = verses[i].strip().replace("/n", "\n")
         wrapped = wrap_text(text, text_w)
         if wrapped:
-            lines.append(f"  {C_CYAN}{i+1:>3}{C_RESET}  {wrapped[0]}")
+            raw_lines.append(f"{i+1:>3}  {wrapped[0]}")
             for wline in wrapped[1:]:
-                lines.append(f"          {wline}")
+                raw_lines.append(f"      {wline}")
         else:
-            lines.append(f"  {C_CYAN}{i+1:>3}{C_RESET}")
-    lines.append("")
+            raw_lines.append(f"{i+1:>3}")
 
     def scroll_tui(stdscr):
+        curses.start_color()
+        curses.use_default_colors()
+        curses.init_pair(1, curses.COLOR_YELLOW, -1)
+        curses.init_pair(2, curses.COLOR_CYAN, -1)
+        curses.init_pair(3, curses.COLOR_WHITE, -1)
+        curses.init_pair(4, curses.COLOR_BLACK, curses.COLOR_WHITE)
         curses.curs_set(0)
         stdscr.keypad(True)
         pos = 0
@@ -180,54 +185,71 @@ def render_verses(verses, sel, header, has_prev=False, has_next=False):
 
             for y in range(view_rows):
                 idx = pos + y
-                if idx < len(lines):
-                    try:
-                        stdscr.addnstr(y, 0, lines[idx], cols - 1)
-                    except curses.error:
-                        pass
+                if idx >= len(raw_lines):
+                    break
+                line = raw_lines[idx][:cols-1]
+                try:
+                    if idx == 0:
+                        stdscr.addstr(y, 0, line, curses.color_pair(1) | curses.A_BOLD)
+                    elif idx == 1:
+                        stdscr.addstr(y, 0, line, curses.color_pair(2))
+                    else:
+                        if len(line) > 3 and line[:3].strip().isdigit():
+                            stdscr.addstr(y, 0, line[:3], curses.color_pair(2) | curses.A_BOLD)
+                            stdscr.addstr(y, 3, line[3:], curses.color_pair(3))
+                        else:
+                            stdscr.addstr(y, 0, line, curses.color_pair(3))
+                except curses.error:
+                    pass
 
             nav = []
             if pos > 0:
-                nav.append("[k] subir")
-            if pos + view_rows < len(lines):
-                nav.append("[j] bajar")
+                nav.append("k ↑")
+            if pos + view_rows < len(raw_lines):
+                nav.append("j ↓")
             if has_prev:
-                nav.append("[a] anterior")
+                nav.append("← a")
             if has_next:
-                nav.append("[s] siguiente")
-            nav.append("[0] volver")
-            bar = "  " + "  ".join(nav)
+                nav.append("s →")
+            nav.append("0 salir")
+            bar = "  " + "  ".join(nav) + " "
             try:
-                stdscr.addnstr(rows - 1, 0, bar, cols - 1, curses.A_REVERSE)
+                stdscr.addstr(rows-1, 0, bar[:cols-1], curses.color_pair(4))
             except curses.error:
                 pass
 
             stdscr.refresh()
             key = stdscr.getch()
 
-            if key in (ord("q"), ord("Q")):
-                return False
+            if key in (ord("q"), ord("Q"), ord("0")):
+                return "quit"
+            elif key in (ord("a"), ord("A")) and has_prev:
+                return "prev"
+            elif key in (ord("s"), ord("S")) and has_next:
+                return "next"
+            elif key == curses.KEY_LEFT and has_prev:
+                return "prev"
+            elif key == curses.KEY_RIGHT and has_next:
+                return "next"
             elif key in (curses.KEY_DOWN, ord("j")):
-                if pos + view_rows < len(lines):
+                if pos + view_rows < len(raw_lines):
                     pos += 1
             elif key in (curses.KEY_UP, ord("k")):
                 if pos > 0:
                     pos -= 1
             elif key == curses.KEY_NPAGE:
-                pos = min(pos + view_rows, max(0, len(lines) - view_rows))
+                pos = min(pos + view_rows, max(0, len(raw_lines) - view_rows))
             elif key == curses.KEY_PPAGE:
                 pos = max(pos - view_rows, 0)
             elif key == curses.KEY_HOME:
                 pos = 0
             elif key == curses.KEY_END:
-                pos = max(0, len(lines) - view_rows)
-            elif key in (10, 13):
-                return True
+                pos = max(0, len(raw_lines) - view_rows)
 
     try:
         return curses.wrapper(scroll_tui)
     except Exception:
-        for line in lines:
+        for line in raw_lines:
             print(line)
         return "quit"
 
