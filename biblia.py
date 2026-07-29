@@ -1,6 +1,6 @@
 import json, sys, os, re
 
-data_dir = os.path.dirname(os.path.abspath(__file__))
+data_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
 ref = " ".join(sys.argv[1:])
 
 if not ref or ref in ("-h", "--help"):
