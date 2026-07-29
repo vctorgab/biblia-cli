@@ -169,7 +169,7 @@ def render_verses(verses, sel, header):
     output = "\n".join(output_lines)
     import subprocess
     try:
-        subprocess.run(["less", "-R", "-F", "-X"], input=output, text=True)
+        subprocess.run(["less", "-R", "-F", "-X", "-P", "  flechas=scroll  q=salir"], input=output, text=True)
     except FileNotFoundError:
         print(output)
 
@@ -359,6 +359,8 @@ def read_chapter(book_data, book_name, file_name, chapter, start_verse=0):
             nav.append("Siguiente →")
         nav.append("Volver")
 
+        print()
+        print(f"  {C_GRAY}────────────────────────────────────{C_RESET}")
         nav_parts = []
         if chapter > 1:
             nav_parts.append(f"{C_CYAN}[a]{C_RESET} Anterior")
