@@ -1,6 +1,6 @@
 # 📖 biblia-rv1960
 
-Biblia Reina-Valera 1960 para terminal. Offline, rápida, con colores, marcador de lectura y menú interactivo.
+Biblia Reina-Valera 1960 para terminal. Offline, rápida, con marcador de lectura y menú interactivo.
 
 ## Instalación
 
@@ -44,8 +44,21 @@ Sin parámetros abre un menú paso a paso:
   ▸
 ```
 
+Elegís el testamento → el libro → el capítulo → se muestra el texto.
+
+Los libros con muchos capítulos se muestran en columnas:
+
+```
+  📖  Salmos (150 capítulos)
+  ──────────────────────────────
+
+    1 (6v)      2 (12v)     3 (8v)      4 (8v)
+    5 (12v)     6 (10v)     7 (17v)     8 (9v)
+    ...
+```
+
 Dentro de un capítulo:
-- Enter / `s` → capítulo siguiente
+- `Enter` / `s` → capítulo siguiente
 - `a` → capítulo anterior
 - `0` → volver al menú
 - Un número → saltar a ese capítulo
@@ -55,7 +68,7 @@ Dentro de un capítulo:
 Guarda automáticamente dónde te quedaste:
 
 ```bash
-biblia continuar             # → Continúa donde te quedaste
+biblia continuar             # Continúa donde te quedaste
 ```
 
 El marcador se guarda en `~/.config/biblia-rv1960/bookmark.json`.
