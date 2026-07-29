@@ -5,14 +5,16 @@ Biblia Reina-Valera 1960 para terminal. Offline, rápida, con colores, marcador 
 ## Instalación
 
 ```bash
-cd ~/Projects/biblia-rv1960
+git clone https://github.com/gabrielgc/biblia-rv1960.git
+cd biblia-rv1960
 uv pip install -e .
+```
 
-# Wrapper global
-cat > ~/.local/bin/biblia << 'BASH'
-#!/bin/bash
-exec uv --quiet run --project ~/Projects/biblia-rv1960 biblia "\$@"
-BASH
+Crear el comando global:
+
+```bash
+echo '#!/bin/bash' > ~/.local/bin/biblia
+echo "exec uv --quiet run --project $(pwd) biblia \"\$@\"" >> ~/.local/bin/biblia
 chmod +x ~/.local/bin/biblia
 ```
 
@@ -43,8 +45,6 @@ Sin parámetros abre un menú paso a paso:
   ▸
 ```
 
-Después de elegir el testamento → se muestran los libros → al elegir un libro se muestran los capítulos → y se lee el texto.
-
 Dentro de un capítulo:
 - `Enter` / `s` → capítulo siguiente
 - `a` → capítulo anterior
@@ -60,10 +60,13 @@ biblia donde                 # → Última lectura: Salmos 23
 biblia continuar             # → Continúa donde te quedaste
 ```
 
+El marcador se guarda en `~/.config/biblia-rv1960/bookmark.json`.
+
 ## Abreviaturas
 
 ```
-gen exo sal prov isa jer mat mar luc jn rom 1co 2co gal ef fil col heb rev
+gen exo lev num dt jos sal prov isa jer lam dan hos amos jon mic
+hab zep zec mal mat mar luc jn rom 1co 2co gal ef fil col heb rev
 ```
 
 ## Estructura
