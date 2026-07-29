@@ -149,29 +149,46 @@ def render_verses(verses, sel, header):
         tw = os.get_terminal_size().columns
     except OSError:
         tw = 80
-    text_w = tw - 8
+    try:
+        rows = os.get_terminal_size().lines
+    except OSError:
+        rows = 24
+    text_w = min(tw - 8, 72)
 
-    lines = []
-    lines.append("")
-    lines.append(f"  {C_YELLOW}{header}{C_RESET}")
-    lines.append(f"  {C_GRAY}{'─' * min(len(header), tw - 4)}{C_RESET}")
+    lines_out = []
+    lines_out.append("")
+    lines_out.append(f"  [1;33m{header}[0m")
+    lines_out.append(f"  [0;90m{'─' * min(len(header), 74)}[0m")
     for i in sel:
         text = verses[i].strip().replace("/n", "\n")
         wrapped = wrap_text(text, text_w)
         if wrapped:
-            lines.append(f"  {C_CYAN}{i+1:>3}{C_RESET} │ {wrapped[0]}")
+            lines_out.append(f"  [0;36m{i+1:>3}[0m │ {wrapped[0]}")
             for line in wrapped[1:]:
-                lines.append(f"       │ {line}")
+                lines_out.append(f"       │ {line}")
         else:
-            lines.append(f"  {C_CYAN}{i+1:>3}{C_RESET} │")
-    lines.append("")
+            lines_out.append(f"  [0;36m{i+1:>3}[0m │")
+    lines_out.append("")
 
-    output = "\n".join(lines)
-    import subprocess
-    try:
-        subprocess.run(["less", "-R", "-S", "-F"], input=output, text=True)
-    except FileNotFoundError:
-        print(output)
+    page = rows - 2
+    pos = 0
+    while pos < len(lines_out):
+        clear()
+        end = min(pos + page, len(lines_out))
+        for line in lines_out[pos:end]:
+            print(line)
+        if end < len(lines_out):
+            left = len(lines_out) - end
+            print(f"  [0;90m[Enter] siguiente ({left} mas) [q] salir[0m")
+            try:
+                k = input().strip().lower()
+            except (EOFError, KeyboardInterrupt):
+                return
+            if k == "q":
+                return
+            pos = end
+        else:
+            break
 
 def show_help():
     print(f"""{C_BOLD}📖 biblia{C_RESET} — Biblia Reina-Valera 1960
@@ -243,7 +260,7 @@ def select_book(books, testament):
         names = [name for name, _ in books]
         max_name = max(len(n) for n in names)
         cell_w = max_name + 6  # "  12 │ nombre"
-        cols = max(1, (tw - 2) // cell_w)
+        cols = min(max(1, (tw - 2) // cell_w), 2)
         col_w = (tw - 2) // cols
 
         for i, name in enumerate(names):
