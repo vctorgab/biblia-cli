@@ -16,6 +16,23 @@ C_GREEN  = "\033[0;32m"
 C_WHITE  = "\033[1;37m"
 C_GRAY   = "\033[0;90m"
 
+def wrap_text(text, width):
+    result = []
+    for para in text.split("\n"):
+        words = para.split()
+        cur, cur_len = [], 0
+        for w in words:
+            add = len(w) + (1 if cur else 0)
+            if cur_len + add > width and cur:
+                result.append(" ".join(cur))
+                cur, cur_len = [w], len(w)
+            else:
+                cur.append(w)
+                cur_len += add
+        if cur:
+            result.append(" ".join(cur))
+    return result
+
 # ── Libros ────────────────────────────────────────────────────
 OT_BOOKS = [
     ("Génesis", "genesis"), ("Éxodo", "exodo"), ("Levítico", "levitico"),
