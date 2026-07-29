@@ -46,7 +46,7 @@ Sin parámetros abre un menú paso a paso:
 ```
 
 Dentro de un capítulo:
-- `Enter` / `s` → capítulo siguiente
+- Enter / `s` → capítulo siguiente
 - `a` → capítulo anterior
 - `0` → volver al menú
 - Un número → saltar a ese capítulo

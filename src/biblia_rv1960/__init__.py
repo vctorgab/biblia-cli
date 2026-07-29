@@ -254,13 +254,13 @@ def read_chapter(book_data, book_name, file_name, chapter, start_verse=0):
             nav.append("Siguiente →")
         nav.append("Volver")
 
-        nav_str = "  "
+        nav_parts = []
         if chapter > 1:
-            nav_str += f"{C_CYAN}[←]{C_RESET} Anterior  "
+            nav_parts.append(f"{C_CYAN}[a]{C_RESET} Anterior")
         if chapter < len(book_data):
-            nav_str += f"{C_CYAN}[→]{C_RESET} Siguiente  "
-        nav_str += f"{C_GRAY}[0] Volver{C_RESET}"
-        print(nav_str)
+            nav_parts.append(f"{C_CYAN}[s]{C_RESET} Siguiente")
+        nav_parts.append(f"{C_GRAY}[0] Volver{C_RESET}")
+        print("  " + "  ".join(nav_parts))
         print()
 
         try:
@@ -270,16 +270,15 @@ def read_chapter(book_data, book_name, file_name, chapter, start_verse=0):
 
         if raw in ("0", "q", "volver", "salir"):
             return
-        elif raw in ("", "s", "->", "→", "siguiente", "next"):
+        elif raw in ("", "s", "siguiente", "next"):
             if chapter < len(book_data):
                 chapter += 1
             else:
                 return
-        elif raw in ("a", "<-", "←", "anterior", "prev", "back"):
+        elif raw in ("a", "anterior", "back"):
             if chapter > 1:
                 chapter -= 1
         else:
-            # Intentar parsear como número de capítulo
             try:
                 n = int(raw)
                 if 1 <= n <= len(book_data):
