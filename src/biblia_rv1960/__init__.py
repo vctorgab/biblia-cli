@@ -127,7 +127,7 @@ def ask(prompt, options, show_back=True):
     """Menú interactivo numerado. Devuelve el índice seleccionado o -1 para volver."""
     print()
     for i, opt in enumerate(options):
-        print(f"  {C_CYAN}{i+1:>3}{C_RESET} │ {opt}")
+        print(f"  {C_CYAN}{i+1:>3}{C_RESET} {opt}")
     if show_back:
         print(f"  {C_GRAY}  0 │ ← Volver{C_RESET}")
     print()
@@ -159,11 +159,11 @@ def render_verses(verses, sel, header):
         text = verses[i].strip().replace("/n", "\n")
         wrapped = wrap_text(text, text_w)
         if wrapped:
-            output_lines.append(f"  {C_CYAN}{i+1:>3}{C_RESET} │ {wrapped[0]}")
+            output_lines.append(f"  {C_CYAN}{i+1:>3}{C_RESET}  {wrapped[0]}")
             for line in wrapped[1:]:
-                output_lines.append(f"       │ {line}")
+                output_lines.append(f"          {line}")
         else:
-            output_lines.append(f"  {C_CYAN}{i+1:>3}{C_RESET} │")
+            output_lines.append(f"  {C_CYAN}{i+1:>3}{C_RESET}")
     output_lines.append("")
 
     output = "\n".join(output_lines)
@@ -247,7 +247,7 @@ def select_book(books, testament):
         col_w = (tw - 2) // cols
 
         for i, name in enumerate(names):
-            cell = f"{C_CYAN}{i+1:>3}{C_RESET} │ {C_WHITE}{name}{C_RESET}"
+            cell = f"{C_CYAN}{i+1:>3}{C_RESET} {C_WHITE}{name}{C_RESET}"
             raw = f"{i+1:>3} │ {name}"
             pad = col_w - len(raw)
             if pad < 2: pad = 2
