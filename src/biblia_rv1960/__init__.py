@@ -151,19 +151,27 @@ def render_verses(verses, sel, header):
         tw = 80
     text_w = tw - 8
 
-    print()
-    print(f"  {C_YELLOW}{header}{C_RESET}")
-    print(f"  {C_GRAY}{'─' * min(len(header), tw - 4)}{C_RESET}")
+    lines = []
+    lines.append("")
+    lines.append(f"  {C_YELLOW}{header}{C_RESET}")
+    lines.append(f"  {C_GRAY}{'─' * min(len(header), tw - 4)}{C_RESET}")
     for i in sel:
         text = verses[i].strip().replace("/n", "\n")
         wrapped = wrap_text(text, text_w)
         if wrapped:
-            print(f"  {C_CYAN}{i+1:>3}{C_RESET} │ {wrapped[0]}")
+            lines.append(f"  {C_CYAN}{i+1:>3}{C_RESET} │ {wrapped[0]}")
             for line in wrapped[1:]:
-                print(f"       │ {line}")
+                lines.append(f"       │ {line}")
         else:
-            print(f"  {C_CYAN}{i+1:>3}{C_RESET} │")
-    print()
+            lines.append(f"  {C_CYAN}{i+1:>3}{C_RESET} │")
+    lines.append("")
+
+    output = "\n".join(lines)
+    import subprocess
+    try:
+        subprocess.run(["less", "-R", "-S", "-F"], input=output, text=True)
+    except FileNotFoundError:
+        print(output)
 
 def show_help():
     print(f"""{C_BOLD}📖 biblia{C_RESET} — Biblia Reina-Valera 1960
