@@ -145,12 +145,24 @@ def ask(prompt, options, show_back=True):
             return -1
 
 def render_verses(verses, sel, header):
+    try:
+        tw = os.get_terminal_size().columns
+    except OSError:
+        tw = 80
+    text_w = tw - 8
+
     print()
     print(f"  {C_YELLOW}{header}{C_RESET}")
-    print(f"  {C_GRAY}{'─' * len(header)}{C_RESET}")
+    print(f"  {C_GRAY}{'─' * min(len(header), tw - 4)}{C_RESET}")
     for i in sel:
-        text = verses[i].strip().replace("/n", "\n     ")
-        print(f"  {C_CYAN}{i+1:>3}{C_RESET} │ {text}")
+        text = verses[i].strip().replace("/n", "\n")
+        wrapped = wrap_text(text, text_w)
+        if wrapped:
+            print(f"  {C_CYAN}{i+1:>3}{C_RESET} │ {wrapped[0]}")
+            for line in wrapped[1:]:
+                print(f"       │ {line}")
+        else:
+            print(f"  {C_CYAN}{i+1:>3}{C_RESET} │")
     print()
 
 def show_help():
