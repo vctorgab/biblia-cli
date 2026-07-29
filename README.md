@@ -27,7 +27,6 @@ biblia "Salmos 23"           # Capítulo completo
 biblia "Génesis 1:1-10"      # Rango
 biblia libros                # Ver los 66 libros
 biblia continuar             # Reanudar última lectura
-biblia donde                 # Ver dónde te quedaste
 ```
 
 ## Menú interactivo
@@ -56,7 +55,6 @@ Dentro de un capítulo:
 Guarda automáticamente dónde te quedaste:
 
 ```bash
-biblia donde                 # → Última lectura: Salmos 23
 biblia continuar             # → Continúa donde te quedaste
 ```
 

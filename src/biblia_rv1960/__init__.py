@@ -146,7 +146,6 @@ def show_help():
   biblia "Génesis 1:1-10"   Rango de versículos
   biblia libros             Ver los 66 libros
   biblia continuar          Reanudar última lectura
-  biblia donde              Ver dónde te quedaste
 
 {C_WHITE}Abreviaturas:{C_RESET} gen, exo, sal, prov, isa, mat, jn, rom, etc.""")
 
@@ -364,16 +363,6 @@ def main():
         print(f"\n  {C_YELLOW}📖 Libros{C_RESET}")
         print(f"  {C_GRAY}AT:{C_RESET}", ", ".join(n for n, _ in OT_BOOKS))
         print(f"  {C_GRAY}NT:{C_RESET}", ", ".join(n for n, _ in NT_BOOKS))
-        return
-
-    if ref in ("donde", "dónde", "d"):
-        bm = load_bookmark()
-        if not bm:
-            print("  📭 No hay lectura guardada.")
-            return
-        print(f"  📖 Última lectura: {bm['book']} {bm['chapter']}")
-        if bm.get("verse"):
-            print(f"     Versículo: {bm['verse']}")
         return
 
     if ref in ("continuar", "continue", "c"):
