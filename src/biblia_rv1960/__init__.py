@@ -209,14 +209,50 @@ def interactive_menu():
 def select_book(books, testament):
     while True:
         clear()
+        try:
+            tw = os.get_terminal_size().columns
+        except OSError:
+            tw = 80
+
         print()
         print(f"  {C_YELLOW}📖  {testament}{C_RESET}")
-        print(f"  {C_GRAY}──────────────────────────────{C_RESET}")
+        print(f"  {C_GRAY}{'─' * min(len(testament) + 6, tw - 4)}{C_RESET}")
+        print()
 
-        options = [f"{C_WHITE}{name}{C_RESET}" for name, _ in books]
-        idx = ask("Elegí un libro:", options)
-        if idx == -1:
-            return
+        # Calcular columnas según ancho
+        names = [name for name, _ in books]
+        max_name = max(len(n) for n in names)
+        cell_w = max_name + 6  # "  12 │ nombre"
+        cols = max(1, (tw - 2) // cell_w)
+        col_w = (tw - 2) // cols
+
+        for i, name in enumerate(names):
+            cell = f"{C_CYAN}{i+1:>3}{C_RESET} │ {C_WHITE}{name}{C_RESET}"
+            raw = f"{i+1:>3} │ {name}"
+            pad = col_w - len(raw)
+            if pad < 2: pad = 2
+            print("  " + cell + " " * pad, end="")
+            if (i + 1) % cols == 0 or i == len(names) - 1:
+                print()
+
+        print()
+        print(f"  {C_GRAY}[0] Volver{C_RESET}")
+        print()
+
+        while True:
+            try:
+                raw = input(f"  {C_YELLOW}▸{C_RESET} ").strip()
+            except (EOFError, KeyboardInterrupt):
+                return
+            if raw == "0":
+                return
+            try:
+                idx = int(raw) - 1
+                if 0 <= idx < len(books):
+                    break
+                print(f"  {C_GRAY}Elegí un número del 1 al {len(books)}{C_RESET}")
+            except ValueError:
+                print(f"  {C_GRAY}Escribí un número{C_RESET}")
 
         book_name, file_name = books[idx]
         book_data = load_book_data(file_name)
