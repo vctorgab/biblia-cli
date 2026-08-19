@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Biblia Reina-Valera 1960 para terminal."""
-import json, sys, os, re
+import json, sys, os, re, textwrap
 
 DATA_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
 CONFIG_DIR = os.path.expanduser("~/.config/biblia-rv1960")
@@ -9,7 +9,6 @@ BOOKMARK_FILE = os.path.join(CONFIG_DIR, "bookmark.json")
 # ── Colores ANSI ──────────────────────────────────────────────
 C_RESET  = "\033[0m"
 C_BOLD   = "\033[1m"
-C_DIM    = "\033[2m"
 C_CYAN   = "\033[0;36m"
 C_YELLOW = "\033[1;33m"
 C_GREEN  = "\033[0;32m"
@@ -19,18 +18,7 @@ C_GRAY   = "\033[0;90m"
 def wrap_text(text, width):
     result = []
     for para in text.split("\n"):
-        words = para.split()
-        cur, cur_len = [], 0
-        for w in words:
-            add = len(w) + (1 if cur else 0)
-            if cur_len + add > width and cur:
-                result.append(" ".join(cur))
-                cur, cur_len = [w], len(w)
-            else:
-                cur.append(w)
-                cur_len += add
-        if cur:
-            result.append(" ".join(cur))
+        result.extend(textwrap.wrap(para, width) or [""])
     return result
 
 # ── Libros ────────────────────────────────────────────────────
@@ -64,8 +52,6 @@ NT_BOOKS = [
     ("3 Juan", "3_juan"), ("Judas", "judas"), ("Apocalipsis", "apocalipsis"),
 ]
 
-ALL_BOOKS = OT_BOOKS + NT_BOOKS
-
 # ── Bookmark ──────────────────────────────────────────────────
 def load_bookmark():
     if os.path.exists(BOOKMARK_FILE):
@@ -73,9 +59,9 @@ def load_bookmark():
             return json.load(f)
     return None
 
-def save_bookmark(book_display, file_name, chapter, verse=None):
+def save_bookmark(book_display, file_name, chapter):
     os.makedirs(CONFIG_DIR, exist_ok=True)
-    data = {"book": book_display, "file": file_name, "chapter": chapter, "verse": verse}
+    data = {"book": book_display, "file": file_name, "chapter": chapter}
     with open(BOOKMARK_FILE, "w") as f:
         json.dump(data, f)
 
@@ -123,7 +109,7 @@ def load_book_data(file_name):
     content = content.replace("'", '"')
     return json.loads(content)
 
-def ask(prompt, options, show_back=True):
+def ask(options, show_back=True):
     """Menú interactivo numerado. Devuelve el índice seleccionado o -1 para volver."""
     print()
     for i, opt in enumerate(options):
@@ -290,7 +276,7 @@ def interactive_menu():
             ch = bm.get("chapter", "?")
             menu_items.append(f"{C_GREEN}Continuar leyendo{C_RESET} {C_GRAY}({bk} {ch}){C_RESET}")
 
-        idx = ask("Elegí una opción:", menu_items, show_back=False)
+        idx = ask(menu_items, show_back=False)
         if idx == -1:
             return
 
@@ -298,14 +284,13 @@ def interactive_menu():
             # Continuar
             file_name = bm["file"]
             chapter = bm["chapter"]
-            verse = bm.get("verse")
             book_data = load_book_data(file_name)
             if not book_data:
                 print(f"  {C_GRAY}Error cargando datos.{C_RESET}")
                 input("  Enter para continuar...")
                 continue
             bname = display_name(file_name)
-            read_chapter(book_data, bname, file_name, chapter, verse - 1 if verse else 0)
+            read_chapter(book_data, bname, file_name, chapter)
             continue
 
         books = OT_BOOKS if idx == 0 else NT_BOOKS
@@ -425,7 +410,7 @@ def select_chapter(book_data, book_name, file_name):
             except ValueError:
                 print(f"  {C_GRAY}Escribí un número del 1 al {total}{C_RESET}")
 
-def read_chapter(book_data, book_name, file_name, chapter, start_verse=0):
+def read_chapter(book_data, book_name, file_name, chapter):
     """Muestra un capítulo y permite navegar al siguiente/anterior."""
     while True:
         if chapter < 1 or chapter > len(book_data):
