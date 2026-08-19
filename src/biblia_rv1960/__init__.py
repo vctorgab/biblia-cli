@@ -146,7 +146,8 @@ def ask(prompt, options, show_back=True):
 
 def render_verses(verses, sel, header, has_prev=False, has_next=False):
     """Muestra versículos con scroll propio usando curses."""
-    import curses
+    import curses, locale
+    locale.setlocale(locale.LC_ALL, '')
 
     try:
         tw = os.get_terminal_size().columns
@@ -211,7 +212,7 @@ def render_verses(verses, sel, header, has_prev=False, has_next=False):
                 nav.append("← h")
             if has_next:
                 nav.append("l →")
-            nav.append("0 salir")
+            nav.append("0 volver  q salir")
             bar = "  " + "  ".join(nav) + " "
             try:
                 stdscr.addstr(rows-1, 0, bar[:cols-1], curses.color_pair(4))
@@ -221,7 +222,9 @@ def render_verses(verses, sel, header, has_prev=False, has_next=False):
             stdscr.refresh()
             key = stdscr.getch()
 
-            if key in (ord("q"), ord("Q"), ord("0")):
+            if key in (ord("q"), ord("Q"), 3):
+                return "exit"
+            elif key == ord("0"):
                 return "quit"
             elif key in (ord("h"), ord("H")) and has_prev:
                 return "prev"
@@ -247,11 +250,13 @@ def render_verses(verses, sel, header, has_prev=False, has_next=False):
                 pos = max(0, len(raw_lines) - view_rows)
 
     try:
-        return curses.wrapper(scroll_tui)
+        result = curses.wrapper(scroll_tui)
     except Exception:
         for line in raw_lines:
             print(line)
-        return "quit"
+        result = "quit"
+    sys.stdout.write("\033[?25h")  # restore cursor
+    return result
 
 
 def show_help():
@@ -433,11 +438,16 @@ def read_chapter(book_data, book_name, file_name, chapter, start_verse=0):
         clear()
         has_prev = chapter > 1
         has_next = chapter < len(book_data)
-        action = render_verses(verses, sel, header, has_prev, has_next)
+        try:
+            action = render_verses(verses, sel, header, has_prev, has_next)
+        except KeyboardInterrupt:
+            action = "quit"
 
         save_bookmark(book_name, file_name, chapter)
 
-        if action == "next" and has_next:
+        if action == "exit":
+            sys.exit(0)
+        elif action == "next" and has_next:
             chapter += 1
         elif action == "prev" and has_prev:
             chapter -= 1
