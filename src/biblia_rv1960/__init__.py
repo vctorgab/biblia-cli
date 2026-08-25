@@ -12,7 +12,7 @@ C_BOLD   = "\033[1m"
 C_CYAN   = "\033[0;36m"
 C_YELLOW = "\033[1;33m"
 C_GREEN  = "\033[0;32m"
-C_WHITE  = "\033[1;37m"
+C_WHITE  = "\033[0;37m"
 C_GRAY   = "\033[0;90m"
 
 def wrap_text(text, width):
@@ -264,17 +264,17 @@ def interactive_menu():
         clear()
         bm = load_bookmark()
         print()
-        print(f"  {C_YELLOW}📖  Biblia Reina-Valera 1960{C_RESET}")
-        print(f"  {C_GRAY}──────────────────────────────{C_RESET}")
+        print(f"  {C_WHITE}📖  Biblia Reina-Valera 1960{C_RESET}")
+        print(f"  {C_WHITE}──────────────────────────────{C_RESET}")
 
         menu_items = [
-            f"{C_WHITE}Antiguo Testamento{C_RESET} {C_GRAY}(39 libros){C_RESET}",
-            f"{C_WHITE}Nuevo Testamento{C_RESET} {C_GRAY}(27 libros){C_RESET}",
+            f"{C_WHITE}Antiguo Testamento (39 libros){C_RESET}",
+            f"{C_WHITE}Nuevo Testamento (27 libros){C_RESET}",
         ]
         if bm:
             bk = bm.get("book", "?")
             ch = bm.get("chapter", "?")
-            menu_items.append(f"{C_GREEN}Continuar leyendo{C_RESET} {C_GRAY}({bk} {ch}){C_RESET}")
+            menu_items.append(f"{C_WHITE}Continuar leyendo ({bk} {ch}){C_RESET}")
 
         idx = ask(menu_items, show_back=False)
         if idx == -1:
