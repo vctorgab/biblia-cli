@@ -210,6 +210,8 @@ def render_verses(verses, sel, header, has_prev=False, has_next=False):
                 nav.append("← h")
             if has_next:
                 nav.append("l →")
+            nav.append("/ buscar")
+            nav.append("s biblia")
             nav.append("0 volver  q salir")
             bar = "  " + "  ".join(nav) + " "
             try:
@@ -224,6 +226,10 @@ def render_verses(verses, sel, header, has_prev=False, has_next=False):
                 return "exit"
             elif key == ord("0"):
                 return "quit"
+            elif key == ord("/"):
+                return "search"
+            elif key == ord("s") or key == ord("S"):
+                return "search_all"
             elif key in (ord("h"), ord("H")) and has_prev:
                 return "prev"
             elif key in (ord("l"), ord("L")) and has_next:
@@ -267,7 +273,9 @@ def show_help():
   biblia "Génesis 1:1-10"   Rango de versículos
   biblia libros             Ver los 66 libros
   biblia continuar          Reanudar última lectura
+  biblia buscar "amor"      Buscar palabra(s) en toda la Biblia
 
+{C_WHITE}Dentro de un capítulo:{C_RESET} / buscar en el capítulo · s buscar en toda la Biblia
 {C_WHITE}Abreviaturas:{C_RESET} gen, exo, sal, prov, isa, mat, jn, rom, etc.""")
 
 # ── Menú interactivo ──────────────────────────────────────────
@@ -448,6 +456,25 @@ def read_chapter(book_data, book_name, file_name, chapter):
             chapter += 1
         elif action == "prev" and has_prev:
             chapter -= 1
+        elif action == "search":
+            query = ask_query(f"{book_name} {chapter}")
+            if query:
+                items = [(file_name, chapter, i + 1, v) for i, v in enumerate(verses)]
+                hits = search(query, items)
+                if hits:
+                    sel = [h[2] - 1 for h in hits]
+                    header = f'📖 {book_name} {chapter} · "{query}" ({len(hits)} coincidencias)'
+                    render_verses(verses, sel, header)
+                else:
+                    print(f'  {C_GRAY}Sin coincidencias de "{query}" en {book_name} {chapter}.{C_RESET}')
+                    try:
+                        input("  Enter para continuar...")
+                    except (EOFError, KeyboardInterrupt):
+                        pass
+        elif action == "search_all":
+            query = ask_query("toda la Biblia")
+            if query:
+                run_bible_search(query)
         else:
             return
 
@@ -481,6 +508,107 @@ def parse_chapter_verse(remaining):
                 ch = int(m[1])
     return ch, vs, ve
 
+# ── Búsqueda ──────────────────────────────────────────────────
+def parse_query(query):
+    """Términos normalizados. Entre comillas = frase exacta."""
+    q = query.strip()
+    if len(q) >= 2 and q[0] == q[-1] == '"':
+        t = norm_name(q[1:-1])
+        return [t] if t else []
+    return [t for t in (norm_name(w) for w in q.split()) if t]
+
+def search(query, verses):
+    """Filtra tuplas (libro, cap, vers, texto): todas las palabras presentes (AND)."""
+    terms = parse_query(query)
+    if not terms:
+        return []
+    return [v for v in verses if all(t in norm_name(v[3]) for t in terms)]
+
+def load_all_verses():
+    verses = []
+    for name, fname in OT_BOOKS + NT_BOOKS:
+        data = load_book_data(fname)
+        if not data:
+            raise SystemExit(f"  ❌ Error cargando datos de {fname}.")
+        for ci, ch in enumerate(data):
+            for vi, v in enumerate(ch):
+                verses.append((fname, ci + 1, vi + 1, v))
+    return verses
+
+def snippet(text, query, pad=40):
+    """Recorte del versículo alrededor de la primera coincidencia."""
+    text = text.replace("/n", " ")
+    ntext = norm_name(text)
+    # shortcut: asume 1:1 al normalizar texto precompuesto, revisar posiciones si aparecen ligaduras
+    pos = len(ntext)
+    for term in parse_query(query):
+        i = ntext.find(term)
+        if 0 <= i < pos:
+            pos = i
+    if pos == len(ntext) or len(ntext) != len(text):
+        pos = 0
+    start = max(0, pos - pad)
+    end = min(len(text), pos + pad + 12)
+    return ("…" if start > 0 else "") + text[start:end] + ("…" if end < len(text) else "")
+
+def ask_query(scope):
+    try:
+        return input(f'  {C_YELLOW}🔍 Buscar en {scope}: {C_RESET}').strip()
+    except (EOFError, KeyboardInterrupt):
+        print()
+        return ""
+
+def run_bible_search(query):
+    print(f'  {C_GRAY}Buscando "{query}" en toda la Biblia...{C_RESET}')
+    hits = search(query, load_all_verses())
+    if not hits:
+        print(f'  {C_GRAY}Sin coincidencias para "{query}".{C_RESET}')
+        return
+    show_results(hits, query)
+
+def show_results(hits, query):
+    """Menú paginado de resultados; el elegido abre su capítulo."""
+    page = 0
+    page_size = 20
+    pages = (len(hits) + page_size - 1) // page_size
+    while True:
+        clear()
+        start = page * page_size
+        chunk = hits[start:start + page_size]
+        print()
+        print(f'  {C_YELLOW}🔍 "{query}"{C_RESET} {C_GRAY}— {len(hits)} coincidencias · {start + 1}-{start + len(chunk)}{C_RESET}')
+        print(f'  {C_GRAY}──────────────────────────────{C_RESET}')
+        print()
+        for i, h in enumerate(chunk):
+            ref = f"{display_name(h[0])} {h[1]}:{h[2]}"
+            print(f'  {C_CYAN}{i+1:>3}{C_RESET} {C_WHITE}{ref}{C_RESET} {C_GRAY}— {snippet(h[3], query)}{C_RESET}')
+        print()
+        print(f"  {C_GRAY}[0] Volver  [Enter] siguientes {page_size}{C_RESET}")
+        print()
+        while True:
+            try:
+                raw = input(f"  {C_YELLOW}▸{C_RESET} ").strip()
+            except (EOFError, KeyboardInterrupt):
+                return
+            if raw == "0":
+                return
+            if raw == "":
+                page = (page + 1) % pages
+                break
+            try:
+                n = int(raw)
+            except ValueError:
+                n = 0
+            if 1 <= n <= len(chunk):
+                fname, ch, _vs, _txt = chunk[n - 1]
+                data = load_book_data(fname)
+                if not data:
+                    print(f"  {C_GRAY}Error cargando datos.{C_RESET}")
+                    continue
+                read_chapter(data, display_name(fname), fname, ch)
+                break
+            print(f"  {C_GRAY}Escribí un número del 1 al {len(chunk)}{C_RESET}")
+
 # ── Main ──────────────────────────────────────────────────────
 def main():
     ref = " ".join(sys.argv[1:]).strip()
@@ -513,6 +641,14 @@ def main():
         bname = display_name(file_name)
         print(f"  {C_CYAN}↩  Reanudando: {bname} {chapter}{C_RESET}")
         read_chapter(book_data, bname, file_name, chapter)
+        return
+
+    parts = ref.split()
+    if parts[0].lower() == "buscar":
+        if len(parts) > 1:
+            run_bible_search(ref.split(None, 1)[1])
+        else:
+            print(f'  {C_GRAY}Uso: biblia buscar "amor"{C_RESET}')
         return
 
     # Referencia directa: "Juan 3:16"

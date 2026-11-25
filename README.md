@@ -27,7 +27,17 @@ biblia "Salmos 23"           # Capítulo completo
 biblia "Génesis 1:1-10"      # Rango
 biblia libros                # Ver los 66 libros
 biblia continuar             # Reanudar última lectura
+biblia buscar "amor"         # Buscar en toda la Biblia
 ```
+
+## Búsqueda
+
+```bash
+biblia buscar "amor"              # Todas las palabras (AND)
+biblia buscar "amor de Dios"      # Frase exacta entre comillas
+```
+
+Ignora mayúsculas y tildes. Los resultados se muestran de 20 en 20 y al elegir uno se abre su capítulo.
 
 ## Menú interactivo
 
@@ -62,6 +72,8 @@ Dentro de un capítulo:
 - `h` → capítulo anterior
 - `0` → volver al menú
 - Un número → saltar a ese capítulo
+- `/` → buscar palabra(s) en el capítulo actual
+- `s` → buscar en toda la Biblia
 
 ## Marcador de lectura
 
