@@ -1,7 +1,0 @@
-README.md
-pyproject.toml
-biblia_rv1960.egg-info/PKG-INFO
-biblia_rv1960.egg-info/SOURCES.txt
-biblia_rv1960.egg-info/dependency_links.txt
-biblia_rv1960.egg-info/entry_points.txt
-biblia_rv1960.egg-info/top_level.txt

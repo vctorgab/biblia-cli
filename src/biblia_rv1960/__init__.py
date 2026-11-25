@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Biblia Reina-Valera 1960 para terminal."""
-import json, sys, os, re, textwrap
+import ast, json, sys, os, re, textwrap, unicodedata
 
 DATA_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
 CONFIG_DIR = os.path.expanduser("~/.config/biblia-rv1960")
@@ -54,21 +54,32 @@ NT_BOOKS = [
 
 # ── Bookmark ──────────────────────────────────────────────────
 def load_bookmark():
-    if os.path.exists(BOOKMARK_FILE):
+    try:
         with open(BOOKMARK_FILE, "r") as f:
-            return json.load(f)
-    return None
+            bm = json.load(f)
+    except (OSError, ValueError):
+        return None
+    if not isinstance(bm, dict) or not bm.get("file") or not bm.get("chapter"):
+        return None
+    return bm
 
 def save_bookmark(book_display, file_name, chapter):
     os.makedirs(CONFIG_DIR, exist_ok=True)
     data = {"book": book_display, "file": file_name, "chapter": chapter}
-    with open(BOOKMARK_FILE, "w") as f:
+    tmp = BOOKMARK_FILE + ".tmp"
+    with open(tmp, "w") as f:
         json.dump(data, f)
+    os.replace(tmp, BOOKMARK_FILE)  # escritura atómica
 
 # ── Book map (para búsquedas rápidas) ─────────────────────────
+def norm_name(s):
+    # minúsculas sin tildes, para que "genesis" encuentre "Génesis"
+    s = unicodedata.normalize("NFD", s.lower())
+    return "".join(c for c in s if unicodedata.category(c) != "Mn")
+
 BOOK_MAP = {}
 for name, fname in OT_BOOKS + NT_BOOKS:
-    BOOK_MAP[name.lower()] = fname
+    BOOK_MAP[norm_name(name)] = fname
     # Abreviaturas
 ABBR = {
     "gen":"genesis","exo":"exodo","lev":"levitico","num":"numeros","dt":"deuteronomio",
@@ -84,7 +95,7 @@ ABBR = {
     "3jn":"3_juan","rev":"apocalipsis","apo":"apocalipsis",
     "1sa":"1_samuel","2sa":"2_samuel","1re":"1_reyes","2re":"2_reyes",
     "1cr":"1_cronicas","2cr":"2_cronicas","neh":"nehemias","est":"ester","ps":"salmos",
-    "mt":"mateo",
+    "mt":"mateo", "luc":"lucas",
 }
 BOOK_MAP.update(ABBR)
 
@@ -104,10 +115,11 @@ def load_book_data(file_name):
         return None
     with open(js_path, "r", encoding="utf-8") as f:
         content = f.read()
-    if content.startswith("export default"):
-        content = content[len("export default"):].strip().rstrip(";")
-    content = content.replace("'", '"')
-    return json.loads(content)
+    content = re.sub(r'^(export\s+default|module\.exports)\s*=?', '', content).strip().rstrip(";")
+    try:
+        return ast.literal_eval(content)
+    except (ValueError, SyntaxError):
+        return None
 
 def ask(options, show_back=True):
     """Menú interactivo numerado. Devuelve el índice seleccionado o -1 para volver."""
@@ -455,15 +467,16 @@ def parse_ref(ref):
 
 def parse_chapter_verse(remaining):
     ch = vs = ve = 0
-    m = re.match(r'(\d+):(\d+)-(\d+)', remaining)
+    remaining = remaining.strip()
+    m = re.match(r'(\d+):(\d+)-(\d+)$', remaining)
     if m:
         ch, vs, ve = int(m[1]), int(m[2]), int(m[3])
     else:
-        m = re.match(r'(\d+):(\d+)', remaining)
+        m = re.match(r'(\d+):(\d+)$', remaining)
         if m:
             ch, vs = int(m[1]), int(m[2])
         else:
-            m = re.match(r'(\d+)', remaining)
+            m = re.match(r'(\d+)$', remaining)
             if m:
                 ch = int(m[1])
     return ch, vs, ve
@@ -504,7 +517,7 @@ def main():
 
     # Referencia directa: "Juan 3:16"
     book_name, remaining = parse_ref(ref)
-    file_name = BOOK_MAP.get(book_name)
+    file_name = BOOK_MAP.get(norm_name(book_name))
 
     if not file_name:
         print(f"  ❌ No encontré \"{book_name}\". Probá 'biblia libros'.")
@@ -529,6 +542,9 @@ def main():
     verses = book_data[ch - 1]
     if vs and not ve:
         ve = vs
+    if vs and ve and ve < vs:
+        print(f"  ❌ Rango inválido: {vs}-{ve}.")
+        return
 
     if vs:
         if vs < 1 or vs > len(verses):
